@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Comercial | Panel SQLite MVC</title>
+    <link rel="stylesheet" href="css/estilos.css">
+    <!-- sql.js versión fija 1.11.0 desde cdnjs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.11.0/sql-wasm.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+    <!-- Pantalla de carga inicial -->
+    <div id="pantalla-carga" class="loader-overlay">
+        <div class="loader-card">
+            <div class="spinner"></div>
+            <h2>Inicializando Base de Datos</h2>
+            <p>Cargando motor SQLite WebAssembly y sincronizando con IndexedDB...</p>
+        </div>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div class="app-layout">
+        <!-- Menú Lateral -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                    </svg>
+                    <span>Gestor<strong>SQL</strong></span>
+                </div>
+                <button id="btn-cerrar-menu" class="btn-icon mobile-only" aria-label="Cerrar menú">
+                    <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Navegación principal">
+                <button class="nav-item active" data-vista="dashboard">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    <span>Panel General</span>
+                </button>
+                <button class="nav-item" data-vista="clientes">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>Clientes</span>
+                    <span class="nav-badge" id="badge-clientes">0</span>
+                </button>
+                <button class="nav-item" data-vista="proveedores">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                    <span>Proveedores</span>
+                    <span class="nav-badge" id="badge-proveedores">0</span>
+                </button>
+                <button class="nav-item" data-vista="productos">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                    <span>Productos</span>
+                    <span class="nav-badge" id="badge-productos">0</span>
+                </button>
+                <button class="nav-item" data-vista="ventas">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                    <span>Ventas</span>
+                    <span class="nav-badge" id="badge-ventas">0</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="db-status">
+                    <span class="status-dot"></span>
+                    <div>
+                        <small class="status-title">SQLite + IndexedDB</small>
+                        <small class="status-sub" id="estado-guardado">Sincronizado</small>
+                    </div>
+                </div>
+                <div class="db-actions">
+                    <button id="btn-exportar-db" class="btn btn-outline btn-sm" title="Descargar archivo .sqlite">
+                        <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        Exportar .sqlite
+                    </button>
+                    <button id="btn-reiniciar-db" class="btn btn-danger-outline btn-sm" title="Restaurar datos de ejemplo">
+                        <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                        Reiniciar BD
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Fondo oscuro en móvil -->
+        <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+        <!-- Área de contenido -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="btn-abrir-menu" class="btn-icon mobile-only" aria-label="Abrir menú">
+                        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    <div>
+                        <h1 id="titulo-vista">Panel General</h1>
+                        <p id="subtitulo-vista" class="subtitle">Resumen ejecutivo y métricas en tiempo real</p>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <span class="pragma-pill" title="Integridad referencial activa en SQLite">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        PRAGMA foreign_keys = ON
+                    </span>
+                </div>
+            </header>
+
+            <!-- Contenedor de notificaciones toast -->
+            <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+            <!-- Contenido dinámico renderizado por la Vista -->
+            <main id="contenido-principal" class="main-content"></main>
+        </div>
+    </div>
+
+    <!-- Modal para Formularios (Crear / Editar) -->
+    <div id="modal-formulario" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="modal-titulo">Formulario</h2>
+                <button type="button" class="btn-icon" id="btn-cerrar-modal" aria-label="Cerrar ventana">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <form id="formulario-entidad" novalidate>
+                <div id="modal-cuerpo" class="modal-body"></div>
+                <div id="modal-error" class="alert alert-danger hidden"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancelar-modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btn-guardar-modal">Guardar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación (Eliminar / Reiniciar) -->
+    <div id="modal-confirmacion" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-titulo">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <h2 id="confirm-titulo">Confirmar acción</h2>
+                <button type="button" class="btn-icon" id="btn-cerrar-confirm" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-icon-wrap">
+                    <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </div>
+                <p id="confirm-mensaje" class="confirm-text">¿Está seguro de que desea eliminar este registro?</p>
+                <p id="confirm-detalle" class="confirm-subtext"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-cancelar-confirm">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btn-aceptar-confirm">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts MVC en orden de dependencia -->
+    <script src="js/database.js"></script>
+    <script src="js/modelo.js"></script>
+    <script src="js/vista.js"></script>
+    <script src="js/controlador.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
